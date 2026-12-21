@@ -9,6 +9,7 @@ import {
   dispatchControllerKey,
   focusDirectionalOverride,
   markControllerFocus,
+  PLAYER_LOGIN_GAMEPAD_EVENT,
   SEARCH_GAMEPAD_EVENT,
   shouldPreserveInputArrow,
   shouldRepeatControllerKey,
@@ -178,6 +179,57 @@ describe("native gamepad press identity", () => {
     document.body.replaceChildren()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+  })
+
+  it("routes only deliberate login navigation, with no held entry click or X shortcut", async () => {
+    const dialog = document.createElement("dialog")
+    dialog.setAttribute("data-player-login", "")
+    document.body.append(dialog)
+    const actions: string[] = []
+    const observe = (event: Event) => actions.push((event as CustomEvent<string>).detail)
+    document.addEventListener(PLAYER_LOGIN_GAMEPAD_EVENT, observe)
+    try {
+      await frame(1, [0])
+      dialog.open = true
+      await frame(2, [0])
+      await frame(3)
+      for (const [i, button] of [5, 4, 13, 12, 0, 2, 3, 1, 8].entries()) {
+        await frame(i * 1000 + 4, [button])
+        await frame(i * 1000 + 701, [button])
+        await frame(i * 1000 + 702)
+      }
+      expect(actions).toEqual(["next", "previous", "next", "previous", "select", "close", "home"])
+      expect(keys).toEqual([])
+    } finally {
+      document.removeEventListener(PLAYER_LOGIN_GAMEPAD_EVENT, observe)
+    }
+  })
+
+  it("leaves Steam + X and keyboard controls to player login until all buttons are released", async () => {
+    const dialog = document.createElement("dialog")
+    dialog.setAttribute("data-player-login", "")
+    document.body.append(dialog)
+    dialog.open = true
+    const click = vi.fn()
+    target.addEventListener("click", click)
+    // Steam can consume the Guide button and still expose X to the web gamepad API.
+    await frame(1, [2])
+    await frame(2, [3])
+    await frame(3, [0])
+    await frame(4, [1])
+    await frame(5, [9])
+    await frame(6, [12])
+    await frame(606, [12])
+    await frame(607, [0, 2])
+    dialog.open = false
+    await frame(608, [2])
+    expect(click).not.toHaveBeenCalled()
+    expect(keys).toEqual([])
+    await frame(609)
+    await frame(610, [2])
+    expect(keys).toEqual(["/"])
+    await frame(611, [0])
+    expect(click).toHaveBeenCalledOnce()
   })
 
   it("offers cancelable chat actions after press detection and before shell activation or shortcuts", async () => {

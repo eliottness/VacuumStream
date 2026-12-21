@@ -1,7 +1,9 @@
 export const CHANNELS = {
   authBegin: "auth:begin",
+  authHasPlayerLogin: "auth:has-player-login",
   authLogout: "auth:logout",
   authOpenActivation: "auth:open-activation",
+  authPlayerSession: "auth:player-session",
   authSnapshot: "auth:snapshot",
   catalogFollowed: "catalog:followed",
   catalogFollowedChannels: "catalog:followed-channels",

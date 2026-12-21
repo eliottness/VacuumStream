@@ -17,6 +17,10 @@ test.describe("cycle-19 account-first settings", () => {
       "ArrowRight",
       "ArrowDown",
       "ArrowDown",
+      "ArrowDown",
+      "ArrowDown",
+      "ArrowUp",
+      "ArrowUp",
       "ArrowUp",
       "ArrowUp",
       "ArrowLeft",
@@ -25,9 +29,13 @@ test.describe("cycle-19 account-first settings", () => {
 
     expect(visited).toEqual([
       "settings-sign-in",
+      "settings-player-login",
+      "settings-turbo",
       "settings-client-id",
       "settings-save",
       "settings-client-id",
+      "settings-turbo",
+      "settings-player-login",
       "settings-sign-in",
       "nav-settings",
     ])
@@ -47,8 +55,10 @@ test.describe("cycle-19 compact account entry", () => {
     await controller.waitForFocus("nav-settings")
     await expect(window.locator(".settings-panel h1")).toHaveText("Settings")
     expect(await window.locator(".settings-card h2").allTextContents()).toEqual([
-      "Twitch account",
+      "Following and discovery",
+      "Player and chat",
       "Twitch application",
+      "Playback",
     ])
 
     await controller.press("ArrowDown")
@@ -120,7 +130,7 @@ test.describe("cycle-19 save keeps controller focus", () => {
     await controller.waitForFocus("nav-settings")
     await controller.press("ArrowRight")
     await controller.waitForFocus("settings-sign-in")
-    await controller.press("ArrowDown")
+    await controller.press("ArrowDown", 3)
     await controller.waitForFocus("settings-client-id")
     await controller.press("ArrowDown")
     await controller.waitForFocus("settings-save")
@@ -327,9 +337,9 @@ test.describe("cycle-19 native controller account path", () => {
     await controller.press("Enter")
     await controller.waitForFocus("settings-open-activation")
 
-    await controller.press("ArrowDown")
+    await controller.press("ArrowDown", 3)
     await controller.waitForFocus("settings-client-id")
-    await controller.press("ArrowUp")
+    await controller.press("ArrowUp", 3)
     await controller.waitForFocus("settings-open-activation")
 
     await controller.press("Escape")

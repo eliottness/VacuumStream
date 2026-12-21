@@ -6,6 +6,18 @@ export const ChatInputFailureSchema = z.literal("transport")
 export const ChatInputSessionSchema = z.uuid()
 export const ChatInputPressSchema = z.tuple([ChatInputSessionSchema, ChatInputActionSchema])
 
+export const PLAYER_LOGIN_BAR_HEIGHT = 80
+export const PlayerSessionActionSchema = z.enum([
+  "open",
+  "turbo",
+  "close",
+  "clear",
+  "previous",
+  "next",
+  "select",
+])
+export type PlayerSessionAction = z.infer<typeof PlayerSessionActionSchema>
+
 export const ClientIdSchema = z
   .string()
   .trim()
@@ -206,8 +218,10 @@ export type VideosInput = z.input<typeof VideosInputSchema>
 export interface VacuumStreamApi {
   readonly auth: {
     readonly begin: () => Promise<DeviceChallenge>
+    readonly hasPlayerLogin: () => Promise<boolean>
     readonly logout: () => Promise<void>
     readonly openActivation: (flowId: string) => Promise<void>
+    readonly playerSession: (action: PlayerSessionAction) => Promise<void>
     readonly snapshot: () => Promise<AuthSnapshot>
   }
   readonly catalog: {

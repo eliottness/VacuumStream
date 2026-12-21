@@ -9,7 +9,7 @@ import type {
 } from "../../shared/contracts"
 import type { RouteName } from "./components/Navigation"
 import { PREVIEW_CATEGORIES } from "./demo-data"
-import { dismissOpenSurface } from "./focus-navigation"
+import { dismissOpenSurface, playerLoginOpen } from "./focus-navigation"
 import { type Screen, shouldNavigateHomeOnBack } from "./screen"
 import { useContinueWatching } from "./useContinueWatching"
 import {
@@ -227,7 +227,7 @@ export const useAppController = () => {
 
   useEffect(() => {
     const onShortcut = (event: KeyboardEvent): void => {
-      if (event.defaultPrevented) return
+      if (event.defaultPrevented || playerLoginOpen()) return
       const editingText = document.activeElement instanceof HTMLInputElement
       if (event.key === "/" && !editingText) {
         event.preventDefault()

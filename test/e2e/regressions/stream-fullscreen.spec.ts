@@ -90,8 +90,19 @@ test.describe("stream fullscreen (issue #5)", () => {
     await controller.waitForFocus("nav-settings")
     const preference = window.locator('[data-focus-id="settings-start-fullscreen"]')
     await expect(preference).toHaveAttribute("aria-pressed", "false")
-    expect(await controller.trace(["ArrowRight", "ArrowDown", "ArrowDown", "ArrowDown"])).toEqual([
+    expect(
+      await controller.trace([
+        "ArrowRight",
+        "ArrowDown",
+        "ArrowDown",
+        "ArrowDown",
+        "ArrowDown",
+        "ArrowDown",
+      ]),
+    ).toEqual([
       "settings-sign-in",
+      "settings-player-login",
+      "settings-turbo",
       "settings-client-id",
       "settings-save",
       "settings-start-fullscreen",

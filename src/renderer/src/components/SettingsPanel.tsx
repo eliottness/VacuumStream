@@ -8,11 +8,13 @@ import {
 import { QRCodeSVG } from "qrcode.react"
 import { type ComponentProps, useEffect, useRef, useState } from "react"
 import type { AuthSnapshot, SettingsSnapshot } from "../../../shared/contracts"
+import { PlayerAccount, usePlayerLogin } from "./PlayerAccount"
 
 type SettingsPanelProps = {
   readonly auth: AuthSnapshot
   readonly onAccountRequest: () => () => boolean
   readonly onAuthChange: (auth: AuthSnapshot) => void
+  readonly onHome?: () => void
   readonly onSettingsChange: (settings: SettingsSnapshot, resetAuth: boolean) => void
   readonly settings: SettingsSnapshot
 }
@@ -37,12 +39,15 @@ export const SettingsPanel = ({
   auth,
   onAccountRequest,
   onAuthChange,
+  onHome,
   onSettingsChange,
   settings,
 }: SettingsPanelProps) => {
+  const login = usePlayerLogin(onHome)
   const [clientId, setClientId] = useState(settings.clientId)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [failedActivation, setFailedActivation] = useState<string>()
   const pending = useRef(false)
   const [preferenceBusy, setPreferenceBusy] = useState(false)
   const preferencePending = useRef(false)
@@ -111,18 +116,16 @@ export const SettingsPanel = ({
         await window.vacuumStream.auth.logout()
         if (isCurrent()) onAuthChange({ kind: "guest" })
       } else if (auth.kind === "authorizing") {
-        await window.vacuumStream.auth.openActivation(auth.challenge.flowId)
+        setFailedActivation(undefined)
+        await login.show({ flowId: auth.challenge.flowId })
       } else {
         const challenge = await window.vacuumStream.auth.begin()
         if (isCurrent()) onAuthChange({ challenge, kind: "authorizing" })
       }
     } catch (caught) {
       if (isCurrent()) {
-        setError(
-          auth.kind === "authorizing"
-            ? "Could not open a browser. Enter the code manually at the address shown below"
-            : errorMessage(caught),
-        )
+        if (auth.kind === "authorizing") setFailedActivation(auth.challenge.flowId)
+        else setError(errorMessage(caught))
       }
     } finally {
       pending.current = false
@@ -135,23 +138,27 @@ export const SettingsPanel = ({
       <header className="page-heading">
         <span>Account and application</span>
         <h1>Settings</h1>
-        <p>Sign in to Twitch to unlock personalized discovery.</p>
+        <p>Following and the player sign in separately. Use the same Twitch account for both.</p>
       </header>
 
       <section aria-labelledby="account-heading" className="settings-card">
         <div>
-          <h2 id="account-heading">Twitch account</h2>
+          <h2 id="account-heading">Following and discovery</h2>
           <p>
-            Device sign-in grants only permission to read followed channels. Playback remains in
-            Twitch's official player.
+            {auth.kind === "authenticated"
+              ? "Signing out disconnects Following, the player and chat on this device."
+              : auth.kind === "authorizing"
+                ? "Choose Continue here to use the player’s Twitch account. The QR code connects Following only."
+                : "Connect Twitch to browse your followed channels."}
           </p>
         </div>
         <div className={auth.kind === "authorizing" ? "device-code" : "account-status"}>
           {auth.kind === "authenticated" ? <span>Signed in as {auth.displayName}</span> : null}
+          {auth.kind === "guest" || auth.kind === "error" ? <span>Signed out</span> : null}
           {auth.kind === "authorizing" ? (
             <div className="device-code__challenge">
               <div>
-                <span>Enter this code at Twitch</span>
+                <span>Scan to connect Following</span>
                 <strong>{auth.challenge.userCode}</strong>
                 <span>{auth.challenge.verificationUri}</span>
               </div>
@@ -174,7 +181,7 @@ export const SettingsPanel = ({
             aria-busy={busy}
             aria-disabled={busy || needsClientId}
             className="primary-button"
-            data-focus-down="settings-client-id"
+            data-focus-down="settings-player-login"
             data-focus-id={accountFocusId}
             data-focus-left="nav-settings"
             data-focus-up="nav-settings"
@@ -184,20 +191,26 @@ export const SettingsPanel = ({
           >
             <AccountIcon aria-hidden="true" />
             {auth.kind === "authenticated"
-              ? "Sign out"
+              ? "Sign out of Twitch"
               : auth.kind === "authorizing"
-                ? "Open Twitch activation"
-                : "Sign in on another device"}
+                ? "Continue here"
+                : "Connect Twitch"}
           </button>
         </div>
       </section>
+
+      <PlayerAccount
+        accountId={accountFocusId}
+        show={login.show}
+        statusKey={`${auth.kind}/${settings.clientId}/${login.revision}`}
+      />
 
       <section aria-labelledby="developer-app-heading" className="settings-card">
         <div>
           <h2 id="developer-app-heading">Twitch application</h2>
           <p>
-            A public Client ID is built in. Only replace it when using your own Twitch application.
-            VacuumStream never asks for or stores a Client Secret.
+            Keep the built-in Client ID unless you use your own Twitch app. Changing it signs you
+            out of Twitch. Never enter a Client Secret.
           </p>
         </div>
         <form onSubmit={save}>
@@ -207,7 +220,7 @@ export const SettingsPanel = ({
               autoComplete="off"
               data-focus-down="settings-save"
               data-focus-id="settings-client-id"
-              data-focus-up={accountFocusId}
+              data-focus-up="settings-turbo"
               data-focusable="true"
               id="client-id"
               onChange={(event) => setClientId(event.currentTarget.value)}
@@ -256,6 +269,12 @@ export const SettingsPanel = ({
           </button>
         </div>
       </section>
+      {login.modal}
+      {auth.kind === "authorizing" && failedActivation === auth.challenge.flowId ? (
+        <p className="error-message" role="alert">
+          Could not open Twitch. Scan the QR code to connect Following.
+        </p>
+      ) : null}
       {error !== "" ? (
         <p className="error-message" role="alert">
           {error}

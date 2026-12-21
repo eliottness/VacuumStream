@@ -93,7 +93,7 @@ This is for forks or integration testing, not end-user setup.
 2. Choose **Public** as the client type and supply `https://localhost/` as the required redirect URL.
    Device Code Flow does not use that redirect or require a callback server.
 3. Copy the public Client ID into Settings and save. Never generate or ship a Client Secret.
-4. Start **Sign in on another device** and complete the displayed Twitch activation flow.
+4. Choose **Connect Twitch**, then **Continue here** or scan the QR code for Following only.
 
 Changing Client IDs changes the application identity used for authorization. Existing saved IDs
 override the compiled default; to return to the project ID, copy it from

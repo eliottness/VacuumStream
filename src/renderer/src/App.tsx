@@ -401,6 +401,7 @@ export const App = () => {
               return () => generation === accountGeneration.current
             }}
             onAuthChange={controller.setAuth}
+            onHome={controller.navigateHome}
             onSettingsChange={controller.updateSettings}
             settings={controller.settings}
           />

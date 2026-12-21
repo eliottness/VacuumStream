@@ -32,7 +32,9 @@ vi.mock("electron", () => ({
 }))
 
 const mainFrame = { url: "https://localhost:1234/" }
-const webContents = { id: 1, mainFrame }
+const clearData = vi.fn<Electron.Session["clearData"]>()
+const playerSession: Pick<Electron.Session, "clearData"> = { clearData }
+const webContents = { id: 1, mainFrame, session: playerSession }
 const event = { sender: webContents, senderFrame: mainFrame } as IpcMainInvokeEvent
 const followedChannels = vi.fn<TwitchService["followedChannels"]>()
 const live = vi.fn<TwitchService["live"]>()
@@ -64,6 +66,7 @@ const invokeFollowedChannels = (input: unknown, sender = event): Promise<unknown
 beforeEach(() => {
   vi.useFakeTimers()
   handlers.clear()
+  clearData.mockReset().mockResolvedValue(undefined)
   chatInput.begin.mockReset()
   chatInput.end.mockReset()
   chatInput.press.mockReset().mockResolvedValue(undefined)
@@ -101,6 +104,54 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks()
   vi.useRealTimers()
+})
+
+it("rejects foreign frames and parameters for the player status check", async () => {
+  const handler = handlers.get(CHANNELS.authHasPlayerLogin)
+  if (!handler) throw new Error("Missing player status handler")
+  await expect(handler({ ...event, senderFrame: null })).rejects.toThrow(InvalidIpcSenderError)
+  await expect(handler(event, "name")).rejects.toThrow(z.ZodError)
+})
+
+it("clears player data on either sign-out and disconnects Following only on app sign-out", async () => {
+  const player = handlers.get(CHANNELS.authPlayerSession)
+  const app = handlers.get(CHANNELS.authLogout)
+  if (!player || !app) throw new Error("Missing sign-out handler")
+  const logout = vi.spyOn(TwitchService.prototype, "logout").mockResolvedValue(undefined)
+
+  await player(event, "clear")
+  expect(clearData).toHaveBeenCalledTimes(1)
+  expect(logout).not.toHaveBeenCalled()
+
+  clearData.mockClear()
+  await app(event)
+  expect(clearData).toHaveBeenCalledTimes(1)
+  expect(clearData).toHaveBeenCalledBefore(logout)
+  expect(logout).toHaveBeenCalledTimes(1)
+})
+
+it("reports a failed player clear before disconnecting Following", async () => {
+  const app = handlers.get(CHANNELS.authLogout)
+  if (!app) throw new Error("Missing sign-out handler")
+  const logout = vi.spyOn(TwitchService.prototype, "logout").mockResolvedValue(undefined)
+  clearData.mockRejectedValueOnce(new Error("Could not clear player data"))
+  await expect(app(event)).rejects.toThrow("Could not clear player data")
+  expect(logout).not.toHaveBeenCalled()
+})
+
+it("rejects untrusted player sign-in senders, URLs and extra arguments", async () => {
+  const handler = handlers.get(CHANNELS.authPlayerSession)
+  if (!handler) throw new Error("Missing player session handler")
+  await expect(handler({ ...event, senderFrame: null }, "open")).rejects.toThrow(
+    InvalidIpcSenderError,
+  )
+  await expect(handler(event, "https://www.twitch.tv")).rejects.toThrow(z.ZodError)
+  await expect(handler(event, "open", "url")).rejects.toThrow(z.ZodError)
+  await expect(handler(event, "turbo", "https://example.org")).rejects.toThrow(z.ZodError)
+  await expect(handler({ ...event, senderFrame: null }, "turbo")).rejects.toThrow(
+    InvalidIpcSenderError,
+  )
+  await expect(handler(event, "close")).resolves.toBeUndefined()
 })
 
 describe("chat input capability", () => {

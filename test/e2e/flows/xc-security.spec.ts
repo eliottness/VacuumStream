@@ -4,13 +4,33 @@ import { flowTest } from "../support/ledger-test"
 test.describe("xc-security device activation", () => {
   test.use({ seed: { bookmarks: [], favourites: [] }, windowSize: { height: 720, width: 1280 } })
 
-  flowTest("F-xc-security-1", async ({ app, controller }) => {
-    await app.evaluate(({ shell }) => {
-      const opened: string[] = []
-      shell.openExternal = async (url) => {
-        opened.push(url)
+  flowTest("F-xc-security-1", async ({ app, controller, window }) => {
+    await app.evaluate(({ BrowserWindow }) => {
+      const [owner] = BrowserWindow.getAllWindows()
+      if (!owner) throw new Error("Missing VacuumStream window")
+      const activation = "https://www.twitch.tv/activate"
+      // Keep this journey offline and generate a throwaway challenge for each run.
+      globalThis.fetch = async (input) => {
+        const url = input instanceof Request ? input.url : String(input)
+        if (url === "https://id.twitch.tv/oauth2/device")
+          return Response.json({
+            device_code: crypto.randomUUID(),
+            expires_in: 600,
+            interval: 30,
+            user_code: crypto.randomUUID().slice(0, 8),
+            verification_uri: activation,
+          })
+        if (url === "https://id.twitch.tv/oauth2/token")
+          return Response.json({ message: "authorization_pending" }, { status: 400 })
+        throw new Error("Unexpected network request")
       }
-      Reflect.set(globalThis, "xcSecurityActivationUrls", opened)
+      owner.webContents.session.protocol.handle("https", (request) =>
+        request.url === activation
+          ? new Response("<title>Activation fixture</title>", {
+              headers: { "Content-Type": "text/html" },
+            })
+          : new Response(null, { status: 404 }),
+      )
     })
 
     await controller.waitForFocus("nav-home")
@@ -25,30 +45,28 @@ test.describe("xc-security device activation", () => {
     await controller.press("Enter")
 
     await expect
-      .poll(
-        () =>
-          app.evaluate(
-            () => Reflect.get(globalThis, "xcSecurityActivationUrls") as readonly string[],
-          ),
-        { timeout: 15_000 },
+      .poll(() =>
+        app.evaluate(({ BrowserWindow, WebContentsView }) => {
+          const [owner] = BrowserWindow.getAllWindows()
+          const child = owner?.contentView.children[0]
+          if (!owner || !(child instanceof WebContentsView)) return false
+          const page = child.webContents
+          return (
+            page.session === owner.webContents.session &&
+            page.getURL() === "https://www.twitch.tv/activate" &&
+            page.getTitle() === "Activation fixture"
+          )
+        }),
       )
-      .toHaveLength(1)
-    const activationUrls = await app.evaluate(
-      () => Reflect.get(globalThis, "xcSecurityActivationUrls") as readonly string[],
-    )
-
-    const activationUrl = activationUrls.at(0)
-    if (activationUrl === undefined) throw new Error("No activation URL was opened")
-    const activation = new URL(activationUrl)
-    expect({
-      hostname: activation.hostname,
-      pathname: activation.pathname,
-      protocol: activation.protocol,
-    }).toEqual({
-      hostname: "www.twitch.tv",
-      pathname: "/activate",
-      protocol: "https:",
+      .toBe(true)
+    await app.evaluate(({ BrowserWindow, WebContentsView }) => {
+      const child = BrowserWindow.getAllWindows()[0]?.contentView.children[0]
+      if (!(child instanceof WebContentsView)) throw new Error("Missing Twitch view")
+      child.webContents.sendInputEvent({ type: "keyDown", keyCode: "Escape" })
+      child.webContents.sendInputEvent({ type: "keyUp", keyCode: "Escape" })
     })
+    await expect(window.locator("dialog[open]")).toHaveCount(0)
+    await controller.waitForFocus("settings-open-activation")
   })
 })
 

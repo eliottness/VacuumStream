@@ -63,25 +63,17 @@ open only one window. The extra process exits without opening the profile's stor
 Start in guest mode: choose a Quick watch channel, or open Search and enter an exact Twitch
 channel login, such as `twitch`. Guest mode does not provide general catalog search.
 
-For personalized discovery:
+For personalized discovery and playback, open **Settings → Following and discovery →
+Connect Twitch**. Choose **Continue here** to open Twitch on this device and approve access.
+This uses the same Twitch web session as the player. If Twitch already recognizes you, you
+can approve without typing your password again. Scanning the QR code on a phone connects
+Following only. A code that expires before approval can be replaced with **Connect Twitch**.
 
-1. Open **Connect Twitch** or **Settings**. The Twitch account card comes first.
-2. From the selected Settings navigation item, press Right (Down on the compact bar) to reach
-   **Sign in on another device**, then activate it.
-3. Scan the QR code or choose **Open Twitch activation**, then enter the displayed code at Twitch.
-4. Approve access on Twitch and return to VacuumStream. The account action becomes **Sign out**.
-
-The account action keeps controller focus as sign-in starts, completes, expires, or fails, and
-when you sign out. While a request is pending it stays reachable but ignores repeated activation.
-If a request fails, its error is announced and the action remains available to retry. An expired
-code returns you to **Sign in on another device** for a new code. You can leave Settings while
-sign-in completes; it does not pull you back or interrupt Client ID editing.
-
-A public Client ID is built in; ordinary sign-in needs no developer registration or Save step.
-The **Twitch application** card remains below the account card for people using their own app.
-Down from the account action reaches the Client ID editor, then Save; Up returns along the same
-path, and Left from the account action returns to navigation. Leave the built-in ID unchanged
-unless you intend to replace it. Saving a different Client ID resets the connected account.
+The two statuses appear together. If only one connection expires, reconnect that one.
+**Sign out of Twitch** disconnects Following and removes any saved Twitch login for playback
+and chat in VacuumStream on this device. Your browser and other devices keep their sessions.
+VacuumStream also asks Twitch to revoke its Following access token. If Twitch is unreachable,
+the local sign-ins are still removed. Changing the built-in Client ID also clears both sign-ins.
 
 Following starts in **Live now**. If none of your follows are live, an empty list is normal.
 Choose **All channels** below the live shelf to include offline broadcasters, with avatars and
@@ -112,6 +104,36 @@ Device authorization authenticates discovery, **not the embedded player**. Twitc
 advertisements and its own offline, regional, or error screens. Browser cookies are not imported.
 VacuumStream prefers the Linux keyring. If none is available, it stores the token in its private
 application-data directory with owner-only file permissions and logs a security warning.
+
+### Sign in for playback and chat
+
+Choose **Settings → Player and chat → Sign in to player**. You can do this even if you
+skip Following. To replace a saved login, choose **Sign out of player** first.
+
+- With a native gamepad, use LB/RB or the D-pad to move between controls. Press A to
+  toggle the focused checkbox or activate a button. Use Steam + X for text entry.
+- With a keyboard or Steam Input keyboard mapping, use Tab and Shift+Tab on Twitch.
+  Space toggles a checkbox. You decide whether to trust the device.
+- Press B or Escape for Settings, then press again for Home. View goes directly Home.
+
+**Sign-in saved on this device** means this profile has an unexpired login cookie for the player.
+Twitch may still revoke that session or request verification. Only Twitch can apply Turbo.
+Settings checks again after closing the sign-in page and each minute while open.
+
+Choose **Settings → Player and chat → Check Turbo subscription** to open
+[Twitch’s Turbo subscriptions page](https://www.twitch.tv/subscriptions?tab=turbo) in the
+player’s session. Twitch may ask you to sign in. Check your account and subscription on
+Twitch, then press B or Escape to return to the button. View goes Home. VacuumStream does
+not read subscription details or verify whether a particular stream receives ad-free playback.
+
+The Twitch web session stays in this device’s app profile. **Sign out of player** removes
+Twitch site data for playback and chat without changing the Following sign-in.
+Signing out of the app or changing its Client ID clears the web session too. Use the same
+account for both sign-ins. Never send sign-in codes or account details to maintainers.
+
+![Settings with both sign-ins saved for a sample viewer](../images/screenshot-settings.png)
+
+[See the signed-out controls on a compact screen](../images/screenshot-settings-compact.png).
 
 ## Favourite channels
 
@@ -202,9 +224,10 @@ from the window ends the mode; returning never resumes it.
 Native chat actions use a limited privileged input transport, attached only on the first native
 action. If it is unavailable (for example, another debugger owns the window) or fails, an error
 appears and focus returns to Hide chat. You can enter again and use a keyboard or Steam Input
-without that transport. There is no VacuumStream controller chat composer or VOD chat replay. Twitch handles chat's connection and error messages;
-VacuumStream sign-in does not sign you into chat. The enlarged pane stacks below the video
-on smaller screens, with scrolling rather than covering or shrinking the video below 400x300.
+without that transport. There is no VacuumStream controller chat composer or VOD chat replay. Twitch handles chat's connection and error messages.
+Authorizing Following alone leaves chat signed out. Use **Player and chat** to sign in.
+On smaller screens, the chat pane stacks below the video and scrolls to keep the video
+at least 400×300.
 
 Past broadcasts show elapsed/total time and jumps back or forward by 30 seconds or 5 minutes.
 Press Down from Back to reach the jumps, Left/Right to choose, and Enter to seek; Up returns
