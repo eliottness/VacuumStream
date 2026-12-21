@@ -18,6 +18,8 @@ finish-args:
   - --device=input
   # Chromium finds gamepads through the udev database; without it no controller is ever reported.
   - --filesystem=/run/udev:ro
+  # Steam Game Mode exposes video idle inhibition on this session bus service.
+  - --talk-name=org.freedesktop.ScreenSaver
   - --talk-name=org.freedesktop.secrets
   - --talk-name=org.kde.kwalletd5
   - --talk-name=org.kde.kwalletd6

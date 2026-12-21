@@ -22,6 +22,8 @@ without posting vulnerability details.
 - Device sign-in does not share browser cookies or authenticate the embedded player.
 - Flatpak grants network, audio, GPU, input-device, and keyring access, but not home-directory access.
   Input-device permissions cover more than gamepads; see the [architecture](docs/contributing/architecture.md).
+- The Flatpak can talk to `org.freedesktop.ScreenSaver` on the session bus so Chromium can
+  keep the display awake during video playback.
 
 ## Intentional public values
 
