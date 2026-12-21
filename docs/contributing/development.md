@@ -85,6 +85,29 @@ The build script installs missing dependencies from this remote. Generated files
 and ignored `.flatpak-*` directories. For combined assets and checksums, see the
 [release guide](../maintainers/releases.md). Build scripts never publish by themselves.
 
+### Check the screen saver in Steam Game Mode
+
+Chromium requests a display wake lock for visible video. Steam exposes the
+`org.freedesktop.ScreenSaver` service on the session bus. With the release Flatpak
+installed and Steam in Game Mode, check that the app sandbox can see the service.
+
+```bash
+flatpak run --user --command=gdbus io.github.eliottness.VacuumStream call \
+  --session --dest org.freedesktop.DBus --object-path /org/freedesktop/DBus \
+  --method org.freedesktop.DBus.NameHasOwner org.freedesktop.ScreenSaver
+```
+
+Expect `(true,)`. To check actual requests, run the following while starting and
+pausing a visible video with the Steam screen saver enabled.
+
+```bash
+dbus-monitor --session --profile "type='method_call',interface='org.freedesktop.ScreenSaver'"
+```
+
+Look for `Inhibit` on play and `UnInhibit` from the same sender on pause or exit
+from the player. Leave a video playing past the configured idle timeout, then
+return to the catalog and check that normal idle behavior resumes.
+
 ## Optional: use your own Twitch application
 
 This is for forks or integration testing, not end-user setup.
