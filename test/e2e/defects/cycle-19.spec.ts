@@ -28,7 +28,7 @@ test.describe("cycle-19 Settings defects", () => {
     await controller.waitForFocus("nav-settings")
     await controller.press("ArrowRight")
     await controller.waitForFocus("settings-sign-in")
-    await controller.press("ArrowDown", 2)
+    await controller.press("ArrowDown", 4)
     await controller.waitForFocus("settings-save")
 
     try {
@@ -60,7 +60,7 @@ test.describe("cycle-19 Settings defects", () => {
     await controller.waitForFocus("nav-settings")
     await controller.press("ArrowRight")
     await controller.waitForFocus("settings-sign-in")
-    await controller.press("ArrowDown")
+    await controller.press("ArrowDown", 3)
     await controller.waitForFocus("settings-client-id")
 
     const input = window.locator("#client-id")
@@ -116,7 +116,7 @@ test.describe("cycle-19 Settings defects", () => {
         return challenge
       })
       ipcMain.handle("auth:open-activation", async () => {
-        throw new Error("Browser unavailable")
+        throw new Error("Activation unavailable")
       })
       ipcMain.handle("auth:snapshot", async () =>
         approved
@@ -139,7 +139,7 @@ test.describe("cycle-19 Settings defects", () => {
     await controller.press("Enter")
     await controller.waitForFocus("settings-open-activation")
     await controller.press("Enter")
-    await expect(window.locator('[role="alert"]')).toContainText("Could not open a browser")
+    await expect(window.locator('[role="alert"]')).toContainText("Could not open Twitch")
     await app.evaluate(() => {
       const approve = Reflect.get(globalThis, "cycle19ApproveAuth")
       if (typeof approve === "function") approve()

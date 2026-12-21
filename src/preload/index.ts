@@ -19,6 +19,7 @@ import {
   PlaybackProgressListSchema,
   PlaybackProgressRemoveInputSchema,
   PlaybackProgressSaveInputSchema,
+  PlayerSessionActionSchema,
   SettingsSnapshotSchema,
   StreamCardSchema,
   type VacuumStreamApi,
@@ -29,9 +30,15 @@ const api = {
   auth: {
     begin: () =>
       ipcRenderer.invoke(CHANNELS.authBegin).then((value) => DeviceChallengeSchema.parse(value)),
+    hasPlayerLogin: () =>
+      ipcRenderer.invoke(CHANNELS.authHasPlayerLogin).then((value) => z.boolean().parse(value)),
     logout: () => ipcRenderer.invoke(CHANNELS.authLogout).then(() => undefined),
     openActivation: (flowId) =>
       ipcRenderer.invoke(CHANNELS.authOpenActivation, flowId).then(() => undefined),
+    playerSession: (action) =>
+      ipcRenderer
+        .invoke(CHANNELS.authPlayerSession, PlayerSessionActionSchema.parse(action))
+        .then(() => undefined),
     snapshot: () =>
       ipcRenderer.invoke(CHANNELS.authSnapshot).then((value) => AuthSnapshotSchema.parse(value)),
   },

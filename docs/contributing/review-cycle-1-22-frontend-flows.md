@@ -7,6 +7,15 @@ Each flow is a controller-only journey with one binary observable.
 The Scope column says where it can be executed.
 The Verdict and Artifact columns are filled in by the reviewer who runs the flow.
 
+### Account controls since this review
+
+The table preserves the original labels, paths and evidence. For current Settings checks,
+use **Connect Twitch** and **Continue here**. In cycle 19, move through the player sign-in
+and Turbo controls between Following and the Client ID. The activation check in
+`F-xc-security-1` now verifies the exact Twitch destination in the player's Electron
+session using a synthetic challenge and a local response. Escape returns to the pending
+account button. See the [sign-in guide](../users/getting-started.md#sign-in-for-playback-and-chat).
+
 ## Scope classes
 
 - `LOCAL-GUEST`: runs on the desktop build in guest mode with keyboard-synthesized controller input - no Twitch account, no physical gamepad.

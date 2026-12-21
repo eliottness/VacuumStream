@@ -1,4 +1,5 @@
 import { useEffect } from "react"
+import type { PlayerSessionAction } from "../../shared/contracts"
 
 export const FOCUS_DIRECTIONS = ["down", "left", "right", "up"] as const
 export type FocusDirection = (typeof FOCUS_DIRECTIONS)[number]
@@ -249,9 +250,29 @@ export const shouldPreserveInputArrow = (
 export const shouldRepeatControllerKey = (key: string | undefined): boolean =>
   key?.startsWith("Arrow") === true
 
+// A native sign-in view and Steam's keyboard own the controller while this dialog is open.
+// Gamepad polling continues even when Chromium sends keyboard events to the other view.
+export const playerLoginOpen = (): boolean =>
+  document.querySelector("dialog[data-player-login][open]") !== null
+
+export const PLAYER_LOGIN_GAMEPAD_EVENT = "vacuumstream:player-login-gamepad"
+export type LoginAction =
+  | "home"
+  | Extract<PlayerSessionAction, "previous" | "next" | "select" | "close">
+
+const loginAction = (input: GamepadInput): LoginAction | undefined => {
+  if (input === "ArrowDown" || input === "ArrowRight") return "next"
+  if (input === "ArrowUp" || input === "ArrowLeft") return "previous"
+  if (input === "Enter") return "select"
+  if (input === "Escape") return "close"
+  if (input === STREAM_FULLSCREEN_KEY) return "home"
+  return undefined
+}
+
 const installGamepadBridge = (): (() => void) => {
   let animationFrame = 0
   let activeInput: GamepadInput | undefined
+  let waitForRelease = false
   const dispatchedFaces = new Set<number>()
   let pressedAt = 0
   let repeatedAt = 0
@@ -262,7 +283,12 @@ const installGamepadBridge = (): (() => void) => {
     for (const button of dispatchedFaces) {
       if (gamepad?.buttons[button]?.pressed !== true) dispatchedFaces.delete(button)
     }
-    const input = gamepad === undefined ? undefined : keyboardForGamepad(gamepad, dispatchedFaces)
+    const login = playerLoginOpen()
+    let input = gamepad === undefined ? undefined : keyboardForGamepad(gamepad, dispatchedFaces)
+    if (login && input === undefined) {
+      if (gamepad?.buttons[4]?.pressed) input = "ArrowLeft"
+      else if (gamepad?.buttons[5]?.pressed) input = "ArrowRight"
+    }
     const changed = typeof input === "number" ? !dispatchedFaces.has(input) : input !== activeInput
     const repeats =
       typeof input === "string" &&
@@ -270,7 +296,22 @@ const installGamepadBridge = (): (() => void) => {
       now - pressedAt >= 500 &&
       (repeatedAt === 0 || now - repeatedAt >= 100)
 
-    if (input !== undefined && (changed || repeats)) {
+    // Ignore the whole Steam + X chord, including buttons held across dismissal.
+    if (input === undefined) waitForRelease = false
+    else if (login) {
+      waitForRelease = true
+      // The activation press belongs to Settings. Never replay it in Twitch, and
+      // don't deliver X/Y, a held button or Steam's keyboard shortcuts to the shell.
+      if (input !== activeInput) {
+        const action = loginAction(input)
+        if (action)
+          document.dispatchEvent(
+            new CustomEvent<LoginAction>(PLAYER_LOGIN_GAMEPAD_EVENT, { detail: action }),
+          )
+      }
+    }
+
+    if (input !== undefined && !waitForRelease && (changed || repeats)) {
       // Latch before dispatch: opening Search or leaving chat cannot reinterpret this press.
       if (typeof input === "number") dispatchedFaces.add(input)
       dispatchGamepadInput(input)
@@ -296,6 +337,7 @@ const installGamepadBridge = (): (() => void) => {
 export const useControllerNavigation = (): void => {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
+      if (playerLoginOpen()) return
       const activeElement = document.activeElement
       const directionByKey: Readonly<Record<string, FocusDirection | undefined>> = {
         ArrowDown: "down",

@@ -1,9 +1,10 @@
-import { type BrowserWindow, type IpcMainInvokeEvent, ipcMain, shell } from "electron"
+import { type BrowserWindow, type IpcMainInvokeEvent, ipcMain } from "electron"
 import { z } from "zod"
 import { CHANNELS } from "../shared/channels"
 import {
   ChatInputPressSchema,
   ChatInputSessionSchema,
+  ClientIdSchema,
   CursorInputSchema,
   FavouritesAddInputSchema,
   FavouritesRemoveInputSchema,
@@ -11,12 +12,14 @@ import {
   PlaybackProgressGetInputSchema,
   PlaybackProgressRemoveInputSchema,
   PlaybackProgressSaveInputSchema,
+  PlayerSessionActionSchema,
   SearchInputSchema,
   VideosInputSchema,
 } from "../shared/contracts"
 import type { ChatInput } from "./chat-input"
 import type { FavouritesStore } from "./favourites-store"
 import type { PlaybackProgressStore } from "./playback-progress-store"
+import { createPlayerSession, hasPlayerLogin } from "./player-session"
 import type { TwitchService } from "./twitch-service"
 import {
   activateEmbeddedPlayer,
@@ -42,6 +45,7 @@ export class InvalidIpcSenderError extends Error {
 }
 
 export const registerIpc = (options: IpcOptions): void => {
+  const playerSession = createPlayerSession(options.mainWindow)
   const authorize = (event: IpcMainInvokeEvent): void => {
     const senderFrame = event.senderFrame
     if (
@@ -76,7 +80,10 @@ export const registerIpc = (options: IpcOptions): void => {
   })
   ipcMain.handle(CHANNELS.settingsSaveClientId, async (event, input: unknown) => {
     authorize(event)
-    return options.twitch.saveClientId(z.string().parse(input))
+    const clientId = ClientIdSchema.parse(input)
+    if (clientId !== (await options.twitch.settingsSnapshot()).clientId)
+      await playerSession("clear")
+    return options.twitch.saveClientId(clientId)
   })
   ipcMain.handle(CHANNELS.settingsSaveStartStreamsFullscreen, async (event, input: unknown) => {
     authorize(event)
@@ -90,12 +97,24 @@ export const registerIpc = (options: IpcOptions): void => {
     authorize(event)
     return options.twitch.beginAuthorization()
   })
-  ipcMain.handle(CHANNELS.authOpenActivation, async (event, input: unknown) => {
+  ipcMain.handle(CHANNELS.authOpenActivation, async (event, ...input: unknown[]) => {
     authorize(event)
-    await shell.openExternal(options.twitch.activationUrl(z.uuid().parse(input)))
+    const [flowId] = z.tuple([z.uuid()]).parse(input)
+    await playerSession("open", options.twitch.activationUrl(flowId))
+  })
+  ipcMain.handle(CHANNELS.authHasPlayerLogin, async (event, ...input: unknown[]) => {
+    authorize(event)
+    z.tuple([]).parse(input)
+    return hasPlayerLogin(options.mainWindow)
+  })
+  ipcMain.handle(CHANNELS.authPlayerSession, async (event, ...input: unknown[]) => {
+    authorize(event)
+    const [action] = z.tuple([PlayerSessionActionSchema]).parse(input)
+    await playerSession(action)
   })
   ipcMain.handle(CHANNELS.authLogout, async (event) => {
     authorize(event)
+    await playerSession("clear")
     await options.twitch.logout()
   })
   ipcMain.handle(CHANNELS.catalogLive, async (event, input: unknown) => {

@@ -44,6 +44,8 @@ const makeBridge = (auth: AuthSnapshot) =>
   ({
     auth: {
       begin: vi.fn<VacuumStreamApi["auth"]["begin"]>(),
+      hasPlayerLogin: vi.fn<VacuumStreamApi["auth"]["hasPlayerLogin"]>().mockResolvedValue(false),
+      playerSession: vi.fn<VacuumStreamApi["auth"]["playerSession"]>().mockResolvedValue(undefined),
       logout: vi.fn<VacuumStreamApi["auth"]["logout"]>().mockResolvedValue(undefined),
       openActivation: vi.fn<VacuumStreamApi["auth"]["openActivation"]>(),
       snapshot: vi.fn<VacuumStreamApi["auth"]["snapshot"]>().mockResolvedValue(auth),

@@ -192,9 +192,7 @@ test.describe("xc-docs Settings account control reachable from navigation", () =
 
     await controller.press("ArrowRight")
     await controller.waitForFocus("settings-sign-in")
-    await expect(window.locator('[data-focus-id="settings-sign-in"]')).toHaveText(
-      "Sign in on another device",
-    )
+    await expect(window.locator('[data-focus-id="settings-sign-in"]')).toHaveText("Connect Twitch")
     expect(await controller.focusId()).toBe("settings-sign-in")
   })
 })

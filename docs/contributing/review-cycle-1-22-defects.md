@@ -181,6 +181,7 @@ failure and becomes an ordinary test, so the fix is locked in rather than celebr
 | D-manual-qa-2 | 2026-09-22 | Guest previews no longer claim liveness the app has not verified: a card shows the Live badge only when its data says the channel is live, and the static guest shelf shows "Channel preview" instead (`src/renderer/src/components/StreamShelf.tsx`). |
 | D-manual-qa-6 | 2026-09-22 | The playback toggle re-reads `player.isPaused()` on activation instead of trusting stale shell state, so a recording that never autoplayed starts from the controller (`src/renderer/src/components/PlayerView.tsx`). |
 | D-cycle-15-3 | 2026-09-22 | Activating Play no longer hands DOM focus to the Twitch iframe; the shell keeps controller focus and the recovery path stays arrow-navigable (`src/renderer/src/components/PlayerView.tsx`). |
+| D-cycle-19-4 | 2026-12-20 | Settings ties an activation error to its pending flow ID. The cycle-19 regression confirms that approving on another device removes the stale prompt. |
 
 ## Withdrawn findings
 

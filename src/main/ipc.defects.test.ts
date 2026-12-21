@@ -16,8 +16,12 @@ vi.mock("electron", () => ({
 }))
 
 const mainFrame = { url: "https://localhost:1234/" }
-const webContents = { id: 1, mainFrame }
-const event = { sender: webContents, senderFrame: mainFrame } as IpcMainInvokeEvent
+const webContents = {
+  id: 1,
+  mainFrame,
+  session: { clearData: vi.fn().mockResolvedValue(undefined) },
+}
+const event = { sender: webContents, senderFrame: mainFrame } as unknown as IpcMainInvokeEvent
 
 const invoke = (channel: string, ...input: unknown[]): Promise<unknown> => {
   const handler = handlers.get(channel)
@@ -54,7 +58,7 @@ describe("IPC credential redaction defects", () => {
     registerIpc({
       chatInput: { begin: vi.fn(), end: vi.fn(), press: vi.fn() },
       favourites: { add: vi.fn(), list: vi.fn(), remove: vi.fn() },
-      mainWindow: { webContents } as BrowserWindow,
+      mainWindow: { webContents } as unknown as BrowserWindow,
       playbackProgress: {
         get: vi.fn(),
         list: vi.fn(),

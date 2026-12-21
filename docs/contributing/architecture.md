@@ -111,7 +111,7 @@ Production assets are served only from `https://localhost:<ephemeral-port>`:
 - no privileged HTTP API exists;
 - Electron accepts only the bundled certificate, for the expected window and origin,
   when Chromium reports `ERR_CERT_AUTHORITY_INVALID`;
-- navigation and new-window creation are denied outside the renderer origin.
+- the shell denies navigation and new-window creation outside the renderer origin.
 
 The bundled private key is not an identity secret. The security properties come from the
 ephemeral port, loopback bind, exact Host/origin checks, certificate fingerprint, static-only
@@ -130,6 +130,22 @@ not `basic_text`. Without a secure backend, it falls back to unencrypted JSON un
 per-user application-data directory and emits a main-process warning. Both paths use an owner-only
 temporary file, atomic rename, and an explicit `0600` final mode. A later secure session migrates
 the fallback into encrypted storage.
+
+### Optional player sign-in
+
+Settings can open a sandboxed WebContentsView at Twitch’s HTTPS login page using the
+same Electron session as the player and chat. The page has no preload or Node access.
+The same view can open the pending device flow’s exact activation link or Twitch’s fixed
+Turbo subscriptions page. Twitch alone displays the account and subscription details.
+Main accepts a flow ID, never an arbitrary URL. A focused view at an allowed Twitch origin
+can receive Tab, Shift+Tab and Space from controller input. The shell may request open,
+close, clear and a boolean presence check for the player login. Only main checks expiration.
+Never log or forward cookie contents. Main limits top-level navigation and redirects to
+`www.twitch.tv` and `id.twitch.tv`, rejects new windows and downloads, and disposes the
+view on Back or shell teardown.
+Twitch controls session persistence, third-party cookie availability and subscription
+benefits. Device authorization remains separate. Player sign-out clears Twitch site data
+across embedding contexts. App sign-out and Client ID changes also clear that data.
 
 ## Packaging
 

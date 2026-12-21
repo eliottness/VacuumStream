@@ -107,6 +107,21 @@ describe("settings account focus continuity", () => {
     />
   )
   beforeEach(() => {
+    // jsdom exposes dialog.open but has no native modal methods.
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = true
+        },
+      },
+      close: {
+        configurable: true,
+        value(this: HTMLDialogElement) {
+          this.open = false
+        },
+      },
+    })
     begin.mockReset()
     logout.mockReset()
     openActivation.mockReset()
@@ -114,7 +129,13 @@ describe("settings account focus continuity", () => {
     onAccountRequest.mockReset().mockImplementation(() => () => true)
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true)
     vi.stubGlobal("vacuumStream", {
-      auth: { begin, logout, openActivation },
+      auth: {
+        begin,
+        logout,
+        openActivation,
+        playerSession: vi.fn().mockResolvedValue(undefined),
+        hasPlayerLogin: vi.fn().mockResolvedValue(false),
+      },
       settings: { saveClientId },
     })
     currentAuth = { kind: "guest" }
@@ -123,6 +144,8 @@ describe("settings account focus continuity", () => {
     root = createRoot(container)
   })
   afterEach(async () => {
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal")
+    Reflect.deleteProperty(HTMLDialogElement.prototype, "close")
     await act(async () => root.unmount())
     document.body.replaceChildren()
     vi.clearAllMocks()
@@ -352,6 +375,8 @@ const makeMountedBridge = (
   const bridge = {
     auth: {
       begin: vi.fn<VacuumStreamApi["auth"]["begin"]>(),
+      hasPlayerLogin: vi.fn<VacuumStreamApi["auth"]["hasPlayerLogin"]>().mockResolvedValue(false),
+      playerSession: vi.fn<VacuumStreamApi["auth"]["playerSession"]>().mockResolvedValue(undefined),
       logout: vi.fn<VacuumStreamApi["auth"]["logout"]>().mockResolvedValue(undefined),
       openActivation: vi
         .fn<VacuumStreamApi["auth"]["openActivation"]>()
@@ -534,7 +559,7 @@ describe("Settings persistence through the mounted App", () => {
 
       expect(target<HTMLInputElement>("settings-client-id").value).toBe(nextClientId)
       const account = target<HTMLButtonElement>(changed ? "settings-sign-in" : "settings-logout")
-      expect(account.textContent).toContain(changed ? "Sign in" : "Sign out")
+      expect(account.textContent).toContain(changed ? "Connect Twitch" : "Sign out")
       expect(document.activeElement).toBe(save)
       expect((await store.load()).clientId).toBe(nextClientId)
 

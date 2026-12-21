@@ -33,8 +33,13 @@ unmuted, or guaranteed to recover automatically. If video remains paused, use **
 available if the broadcast does not return.
 
 Try the channel on Twitch in a browser to distinguish channel availability from application
-problems. Sign-in in VacuumStream does not authenticate the embedded player. Subscription
-status or browser login does not guarantee an ad-free embedded-player session.
+problems. If you connected Following by phone, open **Settings → Player and chat** and
+choose **Sign in to player** on this device. If Twitch asks again, use **Sign out of player**
+to clear a stale session and sign back in. This leaves Following connected.
+
+**Check Turbo subscription** opens Twitch in the player’s session. Confirm the account and
+subscription there. A saved sign-in alone cannot establish which account Twitch accepted for
+playback or whether it applied a subscription benefit. Keep codes and account details private.
 Include the visible player error and a public channel URL when reporting a bug, not account data.
 
 ## Search or Following looks empty
